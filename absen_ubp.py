@@ -15,8 +15,8 @@ URL_LOGIN = "https://elearning.ubpkarawang.ac.id/login/index.php"
 
 # Ganti XXXX dengan ID modul kehadiran asli dari e-learning
 JADWAL_MATKUL = {
-    ("1", "11"): ("IF1220029 - Interaksi Manusia dan Komputer", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX1"),
-    ("1", "13"): ("IF1220028 - Manajemen Proyek", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX2"),
+    ("1", "11"): ("IF1220029 - Interaksi Manusia dan Komputer", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=620"),
+    ("1", "13"): ("IF1220028 - Manajemen Proyek", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=619"),
     ("2", "13"): ("IF1220026 - Etika Profesi TI", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX3"),
     ("4", "11"): ("IF1220042 - Sistem Mikroprosesor", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX4"),
     ("4", "13"): ("IF1220027 - Sistem Terdistribusi", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX5"),
