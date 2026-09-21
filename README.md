@@ -89,7 +89,7 @@ export UBP_USER="NIM_ANDA"
 export UBP_PASS="PASSWORD_ANDA"
 python absen_ubp.py
 ---
-
+```
 ## 🛡️ Lisensi
 
 Proyek ini dilindungi di bawah lisensi [MIT License](LICENSE).
