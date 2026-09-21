@@ -1,0 +1,37 @@
+name: Otomatisasi Absen UBP Karawang
+
+on:
+  schedule:
+    # Format Cron UTC (WIB = UTC + 7)
+    # 1. Jam 11:05 WIB (04:05 UTC) pada hari Senin, Kamis, Jumat (1,4,5)
+    - cron: '5 4 * * 1,4,5'
+    # 2. Jam 13:05 WIB (06:05 UTC) pada hari Senin, Selasa, Kamis, Jumat (1,2,4,5)
+    - cron: '5 6 * * 1,2,4,5'
+  workflow_dispatch: # Memungkinkan untuk mengeksekusi script secara manual via tombol 'Run workflow'
+
+jobs:
+  run-attendance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kode Repositori
+        uses: actions/checkout@v4
+
+      - name: Setup Environment Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies & Playwright Browser
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Jalankan Script Absen
+        env:
+          UBP_USER: ${{ secrets.UBP_USER }}
+          UBP_PASS: ${{ secrets.UBP_PASS }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python absen_ubp.py
+        
