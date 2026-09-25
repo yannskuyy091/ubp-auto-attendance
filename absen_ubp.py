@@ -17,11 +17,11 @@ URL_LOGIN = "https://elearning.ubpkarawang.ac.id/login/index.php"
 JADWAL_MATKUL = {
     ("1", "11"): ("IF1220029 - Interaksi Manusia dan Komputer", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=620"),
     ("1", "13"): ("IF1220028 - Manajemen Proyek", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=619"),
-    ("2", "13"): ("IF1220026 - Etika Profesi TI", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX3"),
-    ("4", "11"): ("IF1220042 - Sistem Mikroprosesor", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX4"),
-    ("4", "13"): ("IF1220027 - Sistem Terdistribusi", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX5"),
-    ("5", "11"): ("UBPIF0008 - Kewirausahaan", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX6"),
-    ("5", "13"): ("IF1220019 - Sistem Operasi", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=XXXX7")
+    ("2", "13"): ("IF1220026 - Etika Profesi TI", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=990"),
+    ("4", "11"): ("IF1220042 - Sistem Mikroprosesor", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=1295"),
+    ("4", "13"): ("IF1220027 - Sistem Terdistribusi", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=1315"),
+    ("5", "11"): ("UBPIF0008 - Kewirausahaan", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=1368"),
+    ("5", "13"): ("IF1220019 - Sistem Operasi", "https://elearning.ubpkarawang.ac.id/mod/attendance/view.php?id=1330")
 }
 
 def send_telegram_msg(message, image_path=None):
