@@ -2,12 +2,9 @@ name: Otomatisasi Absen UBP Karawang
 
 on:
   schedule:
-    # Format Cron UTC (WIB = UTC + 7)
-    # 1. Jam 11:05 WIB (04:05 UTC) pada hari Senin, Kamis, Jumat (1,4,5)
-    - cron: '5 4 * * 1,4,5'
-    # 2. Jam 13:05 WIB (06:05 UTC) pada hari Senin, Selasa, Kamis, Jumat (1,2,4,5)
-    - cron: '5 6 * * 1,2,4,5'
-  workflow_dispatch: # Memungkinkan untuk mengeksekusi script secara manual via tombol 'Run workflow'
+    # Backup trigger bawaan GitHub: Dijalankan jam 11:00 WIB (04:00 UTC) pada Senin, Selasa, Kamis, Jumat
+    - cron: '0 4 * * 1,2,4,5'
+  workflow_dispatch: # Wajib aktif untuk pemicu API dari cron-job.org & manual run
 
 jobs:
   run-attendance:
@@ -34,4 +31,3 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python absen_ubp.py
-        
