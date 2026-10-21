@@ -1,10 +1,11 @@
 name: Otomatisasi Absen UBP Karawang
 
-on:
+onon:
   schedule:
-    # Backup trigger bawaan GitHub: Dijalankan jam 11:00 WIB (04:00 UTC) pada Senin, Selasa, Kamis, Jumat
     - cron: '0 4 * * 1,2,4,5'
-  workflow_dispatch: # Wajib aktif untuk pemicu API dari cron-job.org & manual run
+  workflow_dispatch:
+  repository_dispatch:
+    types: [trigger-absensi]
 
 jobs:
   run-attendance:
