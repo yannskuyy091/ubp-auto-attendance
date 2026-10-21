@@ -1,6 +1,6 @@
 name: Otomatisasi Absen UBP Karawang
 
-onon:
+on:
   schedule:
     - cron: '0 4 * * 1,2,4,5'
   workflow_dispatch:
