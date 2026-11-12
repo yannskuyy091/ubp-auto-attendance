@@ -2,8 +2,6 @@ name: Otomatisasi Absen UBP Karawang
 
 on:
   schedule:
-    # Jalan tiap 20 menit dari jam 07:00 - 16:00 WIB (00:00 - 09:00 UTC) pada Senin, Selasa, Kamis, Jumat
-    # Pakai menit ke-7, 27, 47 agar tidak bentrok antrean jam bulat GitHub
     - cron: '7,27,47 0-9 * * 1,2,4,5'
   workflow_dispatch:
   repository_dispatch:
@@ -26,9 +24,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           playwright install --with-deps chromium
-          pip install pyTelegramBotAPI requests
+          pip install requests
 
-     - name: Jalankan Script Absen
+      - name: Jalankan Script Absen
         env:
           UBP_USER: ${{ secrets.UBP_USER }}
           UBP_PASS: ${{ secrets.UBP_PASS }}
