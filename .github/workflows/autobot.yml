@@ -28,12 +28,10 @@ jobs:
           playwright install --with-deps chromium
           pip install pyTelegramBotAPI requests
 
-      - name: Jalankan Script Absen
+     - name: Jalankan Script Absen
         env:
           UBP_USER: ${{ secrets.UBP_USER }}
           UBP_PASS: ${{ secrets.UBP_PASS }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          python absen_ubp.py
-          python bot_tele.py
+        run: python absen_ubp.py
