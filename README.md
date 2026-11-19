@@ -92,7 +92,7 @@ python absen_ubp.py
 ```
 ## 🛡️ Lisensi
 
-Proyek ini dilindungi di bawah lisensi [MIT License](LICENSE).
+Proyek ini dilindungi di bawah lisensi [GNU GPL](LICENSE).
 
 ---
 
