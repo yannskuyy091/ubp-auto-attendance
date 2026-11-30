@@ -1,9 +1,9 @@
 import os
 import sys
+import re
 import requests
 import telebot
 
-# Konfigurasi Environment / Variables
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 GITHUB_TOKEN = os.getenv("GITHUB_PAT")
 ALLOWED_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
@@ -16,14 +16,15 @@ if not TELEGRAM_TOKEN or not GITHUB_TOKEN:
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 
 
-def trigger_github_action():
+def trigger_github_action(event_type, client_payload=None):
     url = f"https://api.github.com/repos/{GITHUB_REPO}/dispatches"
     headers = {
         "Accept": "application/vnd.github.v3+json",
         "Authorization": f"Bearer {GITHUB_TOKEN}"
     }
     payload = {
-        "event_type": "trigger-absensi"
+        "event_type": event_type,
+        "client_payload": client_payload or {}
     }
     try:
         response = requests.post(url, headers=headers, json=payload, timeout=10)
@@ -34,37 +35,61 @@ def trigger_github_action():
         return False, str(e)
 
 
+def is_authorized(message):
+    if ALLOWED_CHAT_ID and str(message.chat.id) != str(ALLOWED_CHAT_ID):
+        bot.reply_to(message, "⛔ Akses ditolak. Kamu tidak memiliki izin menggunakan bot ini.")
+        return False
+    return True
+
+
 @bot.message_handler(commands=['start', 'help'])
 def handle_start(message):
-    bot.reply_to(
-        message,
-        "🤖 *Bot Auto-Attendance UBP*\nGunakan perintah /absen untuk memicu absensi manual sekarang.",
-        parse_mode="Markdown"
+    teks = (
+        "🤖 *Bot Auto-Attendance UBP*\n\n"
+        "Perintah yang tersedia:\n"
+        "• `/absen` — Picu absensi Moodle (BOC) manual\n"
+        "• `/kurobe <link>` — Absen SIKUROBE dengan mock GPS kampus"
     )
+    bot.reply_to(message, teks, parse_mode="Markdown")
 
 
 @bot.message_handler(commands=['absen'])
 def handle_absen(message):
-    # Validasi agar hanya pemilik akun (TELEGRAM_CHAT_ID) yang bisa memicu workflow
-    if ALLOWED_CHAT_ID and str(message.chat.id) != str(ALLOWED_CHAT_ID):
-        bot.reply_to(message, "⛔ Akses ditolak. Kamu tidak memiliki izin menggunakan bot ini.")
+    if not is_authorized(message):
         return
 
-    bot.reply_to(message, "⏳ Meminta GitHub Actions untuk menjalankan skrip absensi...")
-    sukses, info = trigger_github_action()
+    bot.reply_to(message, "⏳ Meminta GitHub Actions untuk menjalankan absensi Moodle...")
+    sukses, info = trigger_github_action("trigger-absensi")
 
     if sukses:
-        bot.send_message(
-            message.chat.id,
-            "🚀 *Workflow Berhasil Dipicu!*\nCek notifikasi berikutnya untuk bukti screenshot.",
-            parse_mode="Markdown"
-        )
+        bot.send_message(message.chat.id, "🚀 *Workflow Moodle Dipicu!* Tunggu bukti screenshot masuk.", parse_mode="Markdown")
     else:
-        bot.send_message(
-            message.chat.id,
-            f"❌ *Gagal memicu Workflow.*\nDetail: `{info}`",
+        bot.send_message(message.chat.id, f"❌ *Gagal memicu Workflow.*\nDetail: `{info}`", parse_mode="Markdown")
+
+
+@bot.message_handler(commands=['kurobe'])
+def handle_kurobe(message):
+    if not is_authorized(message):
+        return
+
+    # Cari URL kurobe di dalam pesan (bisa diketik langsung atau di-forward bersama teks lain)
+    match = re.search(r"https://kurobe\.ubpkarawang\.ac\.id/presensi/[^\s]+", message.text)
+    if not match:
+        bot.reply_to(
+            message,
+            "⚠️ Link SIKUROBE tidak ditemukan!\nContoh penggunaan:\n`/kurobe https://kurobe.ubpkarawang.ac.id/presensi/scan/xxxx`",
             parse_mode="Markdown"
         )
+        return
+
+    target_url = match.group(0)
+    bot.reply_to(message, "📍 Memicu GitHub Actions untuk absen SIKUROBE (Mock GPS Kampus)...")
+    sukses, info = trigger_github_action("trigger-kurobe", {"kurobe_url": target_url})
+
+    if sukses:
+        bot.send_message(message.chat.id, "🚀 *Workflow SIKUROBE Dipicu!* Tunggu bukti screenshot masuk.", parse_mode="Markdown")
+    else:
+        bot.send_message(message.chat.id, f"❌ *Gagal memicu Workflow.*\nDetail: `{info}`", parse_mode="Markdown")
 
 
 if __name__ == "__main__":
