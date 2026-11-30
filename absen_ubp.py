@@ -4,7 +4,7 @@ import datetime
 import time
 import requests
 import pytz
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
 USERNAME = os.getenv("UBP_USER")
 PASSWORD = os.getenv("UBP_PASS")
@@ -32,6 +32,7 @@ JADWAL_MATKUL_HARI = {
     ]
 }
 
+
 def send_telegram_msg(message, image_path=None):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         return
@@ -39,15 +40,26 @@ def send_telegram_msg(message, image_path=None):
         if image_path and os.path.exists(image_path):
             url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendPhoto"
             with open(image_path, "rb") as photo:
-                requests.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "caption": message}, files={"photo": photo}, timeout=15)
+                requests.post(
+                    url,
+                    data={"chat_id": TELEGRAM_CHAT_ID, "caption": message},
+                    files={"photo": photo},
+                    timeout=15
+                )
         else:
             url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-            requests.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "text": message}, timeout=10)
+            requests.post(
+                url,
+                data={"chat_id": TELEGRAM_CHAT_ID, "text": message},
+                timeout=10
+            )
     except Exception as e:
         print(f"[LOG ERROR] Telegram failed: {e}")
 
+
 def proses_absen_page(page, nama_matkul, target_url, tz):
     print(f"\n[LOG START] Mengecek Matkul: {nama_matkul}")
+    screenshot_path = f"bukti_{nama_matkul.split()[0]}.png"
     try:
         page.goto(target_url, timeout=60000)
         page.wait_for_load_state("networkidle")
@@ -58,32 +70,51 @@ def proses_absen_page(page, nama_matkul, target_url, tz):
                 "a:has-text('Submit attendance'), a:has-text('Ajukan kehadiran')",
                 timeout=5000
             )
-        except Exception:
+        except PlaywrightTimeoutError:
             print("[LOG INFO] Tombol submit belum muncul (sesi belum dibuka dosen / sudah absen).")
             return False
 
         # 2. Klik tombol submit dan pilih Hadir
-        if link_submit:
-            link_submit.click()
+        link_submit.click()
+        page.wait_for_load_state("networkidle")
+
+        try:
+            radio_hadir = page.wait_for_selector(
+                "label:has-text('Hadir'), input[value='Hadir'], label:has-text('Present')",
+                timeout=5000
+            )
+            radio_hadir.click()
+        except PlaywrightTimeoutError:
+            print(f"⚠️ [WARNING] Opsi radio 'Hadir' tidak ditemukan pada {nama_matkul}.")
+            return False
+
+        try:
+            btn_save = page.wait_for_selector(
+                "button:has-text('Save changes'), input[value='Save changes'], button:has-text('Simpan perubahan')",
+                timeout=5000
+            )
+            btn_save.click()
             page.wait_for_load_state("networkidle")
+        except PlaywrightTimeoutError:
+            print(f"⚠️ [WARNING] Tombol 'Save changes' tidak ditemukan pada {nama_matkul}.")
+            return False
 
-            radio_hadir = page.wait_for_selector("label:has-text('Hadir'), input[value='Hadir']", timeout=5000)
-            if radio_hadir:
-                radio_hadir.click()
-                page.click("button:has-text('Save changes'), input[value='Save changes'], button:has-text('Simpan perubahan')")
-                page.wait_for_load_state("networkidle")
+        # 3. Validasi ulang: tombol 'Submit attendance' harus sudah hilang setelah disimpan
+        masih_ada_submit = page.locator(
+            "a:has-text('Submit attendance'), a:has-text('Ajukan kehadiran')"
+        ).count() > 0
 
-                # 3. Validasi ulang: tombol 'Submit attendance' harus sudah hilang setelah disimpan
-                masih_ada_submit = page.locator("a:has-text('Submit attendance'), a:has-text('Ajukan kehadiran')").count() > 0
-                if not masih_ada_submit:
-                    waktu_aktual = datetime.datetime.now(tz).strftime('%d-%m-%Y %H:%M:%S')
-                    screenshot_path = f"bukti_{nama_matkul[:9]}.png"
-                    page.screenshot(path=screenshot_path)
-
-                    status_msg = f"✅ [SUCCESS] ABSEN BERHASIL!\nMatkul: {nama_matkul}\nWaktu: {waktu_aktual} WIB"
-                    print(status_msg)
-                    send_telegram_msg(status_msg, screenshot_path)
-                    return True
+        if not masih_ada_submit:
+            waktu_aktual = datetime.datetime.now(tz).strftime('%d-%m-%Y %H:%M:%S')
+            page.screenshot(path=screenshot_path)
+            status_msg = (
+                f"✅ [SUCCESS] ABSEN BERHASIL!\n"
+                f"Matkul: {nama_matkul}\n"
+                f"Waktu: {waktu_aktual} WIB"
+            )
+            print(status_msg)
+            send_telegram_msg(status_msg, screenshot_path)
+            return True
 
         print(f"⚠️ [WARNING] Gagal menyimpan status Hadir pada {nama_matkul}.")
         return False
@@ -91,8 +122,20 @@ def proses_absen_page(page, nama_matkul, target_url, tz):
     except Exception as e:
         print(f"❌ [ERROR] Kendala pada {nama_matkul}: {str(e)}")
         return False
+    finally:
+        # Hapus file screenshot lokal setelah dikirim agar tidak menumpuk
+        if os.path.exists(screenshot_path):
+            try:
+                os.remove(screenshot_path)
+            except OSError:
+                pass
+
 
 def main():
+    if not USERNAME or not PASSWORD:
+        print("[LOG ERROR] Secrets UBP_USER atau UBP_PASS belum diatur!")
+        sys.exit(1)
+
     tz = pytz.timezone('Asia/Jakarta')
     now = datetime.datetime.now(tz)
     day_str = str(now.isoweekday())
@@ -102,7 +145,6 @@ def main():
         print(f"[LOG INFO] Tidak ada jadwal kuliah hari ini ({now.strftime('%d-%m-%Y')}).")
         sys.exit(0)
 
-    # Cukup 4x percobaan per sesi cron (total ~12 menit), karena cron sudah jalan tiap 20-30 menit
     MAX_RETRIES = 4
     RETRY_DELAY = 180
 
@@ -111,7 +153,9 @@ def main():
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        )
         page = context.new_page()
 
         try:
@@ -123,8 +167,10 @@ def main():
             page.click("#loginbtn")
             page.wait_for_load_state("networkidle")
 
-            if page.locator(".loginerrors").is_visible():
-                print("[LOG ERROR] Login Gagal! Cek Secrets UBP_USER / UBP_PASS.")
+            if page.locator(".loginerrors").is_visible() or "login/index.php" in page.url:
+                err_msg = "❌ [ERROR] Login E-Learning UBP Gagal! Cek kredensial atau status server."
+                print(err_msg)
+                send_telegram_msg(err_msg)
                 sys.exit(1)
 
             print("[LOG SUCCESS] Login Berhasil.")
@@ -147,8 +193,19 @@ def main():
                     print(f"\n⏳ Masih menunggu {len(matkul_pending)} matkul. Cek ulang dalam {RETRY_DELAY // 60} menit...")
                     time.sleep(RETRY_DELAY)
 
+            # Kirim peringatan jika semua percobaan habis tapi masih ada matkul yang belum terabsen
+            if matkul_pending:
+                daftar_gagal = "\n".join([f"- {m[0]}" for m in matkul_pending])
+                warn_msg = (
+                    f"⚠️ [INFO] Sesi pengecekan selesai, tapi matkul berikut belum berhasil diabsen "
+                    f"(kemungkinan sesi belum dibuka dosen atau sudah terabsen sebelumnya):\n{daftar_gagal}"
+                )
+                print(f"\n{warn_msg}")
+                send_telegram_msg(warn_msg)
+
         finally:
             browser.close()
+
 
 if __name__ == "__main__":
     main()
