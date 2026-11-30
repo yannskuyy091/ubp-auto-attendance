@@ -2,15 +2,18 @@ name: Otomatisasi Absen UBP Karawang
 
 on:
   schedule:
-    # Berjalan tiap 30 menit dari jam 07:00 sampai 18:30 WIB (00:00 - 11:30 UTC) pada hari Senin, Selasa, Kamis, Jumat
+    # Jadwal rutin Moodle tiap 30 menit (07:00 - 18:30 WIB) hari Senin, Selasa, Kamis, Jumat
     - cron: '10,40 0-11 * * 1,2,4,5'
   workflow_dispatch:
+    inputs:
+      kurobe_url:
+        description: 'URL Presensi SIKUROBE (kosongkan jika ingin absen Moodle)'
+        required: false
   repository_dispatch:
-    types: [trigger-absensi]
+    types: [trigger-absensi, trigger-kurobe]
 
-# Mencegah job menumpuk/jalan bersamaan jika antrean GitHub sedang lambat
 concurrency:
-  group: ubp-attendance-group
+  group: ubp-attendance-${{ github.event.action || github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -34,7 +37,17 @@ jobs:
           pip install -r requirements.txt
           playwright install --with-deps chromium
 
-      - name: Jalankan Script Absen
+      - name: Jalankan Absensi SIKUROBE
+        if: github.event.action == 'trigger-kurobe' || github.event.inputs.kurobe_url != ''
+        env:
+          UBP_USER: ${{ secrets.UBP_USER }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KUROBE_URL: ${{ github.event.client_payload.kurobe_url || github.event.inputs.kurobe_url }}
+        run: python absen_kurobe.py
+
+      - name: Jalankan Absensi Moodle (BOC)
+        if: github.event.action != 'trigger-kurobe' && github.event.inputs.kurobe_url == ''
         env:
           UBP_USER: ${{ secrets.UBP_USER }}
           UBP_PASS: ${{ secrets.UBP_PASS }}
