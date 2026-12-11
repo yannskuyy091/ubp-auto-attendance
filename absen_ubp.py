@@ -61,13 +61,26 @@ def login_elearning(page, max_attempts=3):
             print(f"[LOG STEP] Login ke E-Learning UBP (Percobaan {attempt}/{max_attempts})...")
             page.goto(URL_LOGIN, timeout=60000, wait_until="domcontentloaded")
             page.wait_for_selector("#username", timeout=15000)
-            page.fill("#username", USERNAME)
-            page.fill("#password", PASSWORD)
-            page.click("#loginbtn")
-            page.wait_for_load_state("domcontentloaded", timeout=30000)
 
-            if page.locator(".loginerrors").is_visible() or "login/index.php" in page.url:
-                return False, "Kredensial salah atau ditolak server."
+            page.fill("#username", USERNAME.strip())
+            page.fill("#password", PASSWORD.strip())
+
+            # Tunggu proses submit form dan redirect selesai
+            with page.expect_navigation(timeout=30000, wait_until="domcontentloaded"):
+                page.click("#loginbtn")
+
+            # Cek apakah muncul pesan error spesifik dari Moodle
+            if page.locator(".loginerrors").is_visible():
+                pesan_moodle = page.locator(".loginerrors").inner_text().strip()
+                page.screenshot(path="debug_login_error.png")
+                send_telegram_msg(f"🔍 Debug Login Error:\n{pesan_moodle}", "debug_login_error.png")
+                return False, f"Ditolak Moodle: {pesan_moodle}"
+
+            if "login/index.php" in page.url:
+                page.screenshot(path="debug_login_stuck.png")
+                send_telegram_msg(f"🔍 Debug Stuck di Login URL: {page.url}", "debug_login_stuck.png")
+                return False, "Tertahan di halaman login (kemungkinan CAPTCHA/WAF/SSO)."
+
             return True, "OK"
         except PlaywrightTimeoutError as e:
             print(f"⚠️ [WARN] Timeout saat login (percobaan {attempt}): {e}")
@@ -76,7 +89,7 @@ def login_elearning(page, max_attempts=3):
         except Exception as e:
             return False, str(e)
     return False, "Server E-Learning UBP tidak merespons (Timeout berulang)."
-
+    
 def proses_absen_page(page, nama_matkul, target_url, tz):
     print(f"\n[LOG START] Mengecek Matkul: {nama_matkul}")
     screenshot_path = f"bukti_{nama_matkul.split()[0]}.png"
