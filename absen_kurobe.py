@@ -5,7 +5,7 @@ import requests
 import pytz
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 
-NIM = os.getenv("UBP_USER")
+NIM = os.getenv("UBP_NIM")
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 KUROBE_URL = os.getenv("KUROBE_URL")
@@ -41,7 +41,7 @@ def send_telegram_msg(message, image_path=None):
 
 def main():
     if not NIM:
-        print("[LOG ERROR] Secret UBP_USER (NIM) belum diatur!")
+        print("[LOG ERROR] Secret UBP_NIM belum diatur!")
         sys.exit(1)
 
     if not KUROBE_URL or not KUROBE_URL.startswith("https://kurobe.ubpkarawang.ac.id/presensi/"):
