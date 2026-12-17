@@ -40,7 +40,7 @@ jobs:
       - name: Jalankan Absensi SIKUROBE
         if: github.event.action == 'trigger-kurobe' || github.event.inputs.kurobe_url != ''
         env:
-          UBP_USER: ${{ secrets.UBP_USER }}
+          UBP_NIM: ${{ secrets.UBP_NIM }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           KUROBE_URL: ${{ github.event.client_payload.kurobe_url || github.event.inputs.kurobe_url }}
